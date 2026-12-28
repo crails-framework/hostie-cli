@@ -26,6 +26,13 @@ bool CreateCommand::initialize(int argc, const char** argv)
   return false;
 }
 
+void CreateCommand::options_description(boost::program_options::options_description& options) const
+{
+  StandardCreator::options_description(options);
+  options.add_options()
+    ("tz", boost::program_options::value<string>(), "time zone used by the application (defaults to the systems')");
+}
+
 int CreateCommand::run()
 {
   const char* share_path = getenv("SHARE_PATH");
@@ -79,6 +86,8 @@ int CreateCommand::run()
     {"SHARE_PATH",             share_path},
     {"DATABASE_URL",           database.get_url().to_string()}
   });
+  if (options.count("tz"))
+    environment.set_variable("TZ", options["tz"].as<string>());
 
   if (prepare_environment_file() &&
       prepare_log_directory(service) &&

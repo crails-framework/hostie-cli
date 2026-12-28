@@ -16,6 +16,7 @@ namespace CrailsCms
       return "creates a new crails-cms process with its own system user, database, service and network port";
     }
 
+    void options_description(boost::program_options::options_description&) const override;
     bool initialize(int argc, const char** argv) override;
     int run() override;
 
