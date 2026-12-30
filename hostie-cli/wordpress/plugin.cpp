@@ -211,7 +211,7 @@ bool PluginCommand::link_plugin(const InstanceEnvironment& instance, const files
   }
   else
     cout << "- " << instance.get_project_name() << ": adding..." << endl;
-  filesystem::create_directory_symlink(source, target);
+  filesystem::create_directory_symlink(source, target, error);
   if (error)
     cerr << "- " << instance.get_project_name() << ": could not link the plugin: " << error.message() << endl;
   return !error;
