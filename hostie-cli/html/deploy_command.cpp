@@ -76,8 +76,14 @@ int DeployCommand::protected_run()
   string user      = environment.get_variable("APPLICATION_USER");
   string directory = environment.get_variable("VAR_DIRECTORY");
   string group     = Isolation::primary_group(user);
-  string package   = options["package"].as<string>();
   bool   sync      = options.count("sync") > 0;
+
+  if (!options.count("package"))
+  {
+    cerr << "missing required option --package" << endl;
+    return 1;
+  }
+  string package   = options["package"].as<string>();
 
   if (filesystem::exists(package))
   {
@@ -94,8 +100,8 @@ int DeployCommand::protected_run()
     if (untar_command && Crails::run_command(*untar_command))
     {
       ExecutableCommand chown_command{"chown", {"-R", user + ':' + group, directory}};
-      ExecutableCommand chmod_file_command{"find", {directory, "-type", "f", "-exec", "chmod", "640", "{}"}};
-      ExecutableCommand chmod_dirs_command{"find", {directory, "-type", "d", "-exec", "chmod", "750", "{}"}};
+      ExecutableCommand chmod_file_command{"find", {directory, "-type", "f", "-exec", "chmod", "640", "{}", ";"}};
+      ExecutableCommand chmod_dirs_command{"find", {directory, "-type", "d", "-exec", "chmod", "750", "{}", ";"}};
 
       if (sync)
       {

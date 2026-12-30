@@ -15,6 +15,7 @@ namespace Html
     void options_description(boost::program_options::options_description& options) const override
     {
       using namespace std;
+      Html::LiveInstanceCommand::options_description(options);
       options.add_options()
         ("package,p", boost::program_options::value<string>(), "absolute path of the tarball to extract")
         ("sync,s", "synchronize directory by deleting files not present in the archive");
