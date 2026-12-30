@@ -23,6 +23,7 @@ public:
     );
   }
 
+  bool web_server_reads_files() const override { return true; }
   std::filesystem::path find_php_source(const std::string& name, const char* env_key) const;
   std::filesystem::path find_php_fpm_socket_path(const std::filesystem::path& fpm_conf_path);
   bool generate_fpm_pool(const InstanceUser&);

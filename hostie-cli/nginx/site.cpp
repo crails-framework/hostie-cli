@@ -188,6 +188,8 @@ string ConfigureSite::server_common_conf(const string_view domain_name)
     << ind(1) "include " << root_path << "/standard-error-pages.conf*;" << endl
     << ind(1) "include " << root_path << "/letsencrypt.conf*;" << endl
     << server_custom_settings(site);
+  if (environment.get_variable("HOSTIE_ISOLATED") == "1")
+    stream << ind(1) "disable_symlinks if_not_owner from=$document_root;" << endl;
   return stream.str();
 }
 

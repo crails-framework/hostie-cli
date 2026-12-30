@@ -16,7 +16,6 @@ namespace Wordpress
 
     std::filesystem::path wp_content_source() const;
     std::filesystem::path wp_content_target() const;
-    std::string web_group() const;
 
     bool operator()() const;
     bool install();

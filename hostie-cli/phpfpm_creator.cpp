@@ -68,6 +68,7 @@ bool PhpFpmCreator::generate_fpm_pool(const InstanceUser& user)
       << "listen = " << find_php_fpm_socket_path(fpm_conf_path).string() << '\n'
       << "listen.owner = " << HostieVariables::global->variable("web-user")<< '\n'
       << "listen.group = " << HostieVariables::global->variable("web-group") << '\n'
+      << "listen.mode = 0660\n"
       << "chdir = " << var_directory.string() << '\n'
       << "pm = ondemand\n"
       << "pm.max_children = 4\n";

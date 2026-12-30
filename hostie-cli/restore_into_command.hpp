@@ -1,4 +1,5 @@
 #pragma once
+#include "isolation.hpp"
 
 std::filesystem::path crails_backup_bin();
 
@@ -16,7 +17,8 @@ public:
 
   bool post_install_actions(const DATABASE& database) override
   {
-    return restore_backup(database, CREATOR::options["backup-id"].template as<unsigned long>());
+    return restore_backup(database, CREATOR::options["backup-id"].template as<unsigned long>())
+        && Isolation::isolate_instance(CREATOR::environment);
   }
 
   bool restore_backup(const DATABASE& database, unsigned long backup_id) const

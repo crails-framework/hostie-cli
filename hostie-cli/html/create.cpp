@@ -1,5 +1,6 @@
 #include "create.hpp"
 #include "../user.hpp"
+#include "../hostie_variables.hpp"
 
 using namespace Html;
 using namespace std;
@@ -10,7 +11,6 @@ int CreateCommand::run()
 
   if (!load_user(user, options))
     return -1;
-  user.group = HostieVariables::global->variable("web-group");
   if (!create_user(user) ||
       !prepare_runtime_directory(user))
     return cancel(user);

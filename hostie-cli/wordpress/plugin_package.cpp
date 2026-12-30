@@ -71,7 +71,7 @@ namespace
     return true;
   }
 
-  bool apply_ownership(const fs::path& root, const string& owner, const string& group, string& problem)
+  bool apply_ownership(const fs::path& root, const string& owner, const string& group, bool shared, string& problem)
   {
     uid_t uid = static_cast<uid_t>(-1);
     gid_t gid = static_cast<gid_t>(-1);
@@ -106,13 +106,13 @@ namespace
     {
       const bool directory = fs::is_directory(fs::symlink_status(path, error));
 
-      fs::permissions(
-        path,
-        directory
-          ? fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec
-          : fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read,
-        fs::perm_options::replace, error
-      );
+      fs::perms mode = directory
+        ? fs::perms::owner_all | fs::perms::group_read | fs::perms::group_exec
+        : fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read;
+
+      if (shared)
+        mode |= directory ? fs::perms::others_read | fs::perms::others_exec : fs::perms::others_read;
+      fs::permissions(path, mode, fs::perm_options::replace, error);
       if (error)
       {
         problem = "could not change the permissions of " + path.string() + ": " + error.message();
@@ -127,7 +127,7 @@ namespace
     return true;
   }
 
-  PackageResult install_from_zip(const fs::path& zip, const fs::path& target, const string& owner, const string& group, TemporaryDirectory& work)
+  PackageResult install_from_zip(const fs::path& zip, const fs::path& target, const string& owner, const string& group, bool shared, TemporaryDirectory& work)
   {
     const fs::path extracted = work.path() / "extracted";
     const fs::path previous = work.path() / "previous";
@@ -149,7 +149,7 @@ namespace
       result.version = header->version;
     else
       return failure(PackageResult::InvalidPackage, "no plugin header found: this is not a WordPress plugin");
-    if (!apply_ownership(plugin_directory, owner, group, problem))
+    if (!apply_ownership(plugin_directory, owner, group, shared, problem))
       return failure(PackageResult::InstallFailed, problem);
 
     const bool replacing = fs::symlink_status(target, error).type() != fs::file_type::not_found;
@@ -178,16 +178,16 @@ namespace
   }
 }
 
-PackageResult Wordpress::install_plugin_zip(const fs::path& zip, const fs::path& target, const string& owner, const string& group)
+PackageResult Wordpress::install_plugin_zip(const fs::path& zip, const fs::path& target, const string& owner, const string& group, bool shared)
 {
   TemporaryDirectory work(target.parent_path());
 
   if (!work)
     return failure(PackageResult::InstallFailed, "could not create a temporary directory in " + target.parent_path().string());
-  return install_from_zip(zip, target, owner, group, work);
+  return install_from_zip(zip, target, owner, group, shared, work);
 }
 
-PackageResult Wordpress::download_and_install_plugin(const string& url, bool allow_http, const fs::path& target, const string& owner, const string& group)
+PackageResult Wordpress::download_and_install_plugin(const string& url, bool allow_http, const fs::path& target, const string& owner, const string& group, bool shared)
 {
   TemporaryDirectory work(target.parent_path());
   const fs::path zip = work.path() / "package.zip";
@@ -203,5 +203,5 @@ PackageResult Wordpress::download_and_install_plugin(const string& url, bool all
         "--user-agent", "hostie-cli", "--output", zip.string(), url
       }}))
     return failure(PackageResult::DownloadFailed, "could not download " + url);
-  return install_from_zip(zip, target, owner, group, work);
+  return install_from_zip(zip, target, owner, group, shared, work);
 }

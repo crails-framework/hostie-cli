@@ -1,5 +1,6 @@
 #include "deploy_command.hpp"
 #include "../hostie_variables.hpp"
+#include "../isolation.hpp"
 
 using namespace Html;
 using namespace Crails;
@@ -74,7 +75,7 @@ int DeployCommand::protected_run()
 {
   string user      = environment.get_variable("APPLICATION_USER");
   string directory = environment.get_variable("VAR_DIRECTORY");
-  string group     = HostieVariables::global->variable("web-group");
+  string group     = Isolation::primary_group(user);
   string package   = options["package"].as<string>();
   bool   sync      = options.count("sync") > 0;
 
@@ -111,7 +112,7 @@ int DeployCommand::protected_run()
       cerr << "== " << chmod_dirs_command << endl;
       if (!Crails::run_command(chmod_dirs_command))
         return 2;
-      return 0;
+      return Isolation::restrict_directory(directory) ? 0 : 2;
     }
     else
       return 2;

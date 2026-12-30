@@ -19,11 +19,6 @@ filesystem::path FolderInstaller::wp_content_target() const
   return var_directory / "wp-content";
 }
 
-string FolderInstaller::web_group() const
-{
-  return HostieVariables::global->variable_or("web-group", "www-data");
-}
-
 void FolderInstaller::create_directories(const filesystem::path& path) const
 {
   if (action == Install)
@@ -113,7 +108,7 @@ void FolderInstaller::create_wp_content() const
     const filesystem::path target_folder = wp_content_target() / name;
 
     create_directories(target_folder);
-    set_owners(target_folder, user.name, web_group());
+    set_owners(target_folder, user.name, user.group);
     for (const auto& entry : filesystem::directory_iterator(source_folder))
     {
       filesystem::path path = entry.path();
@@ -136,7 +131,7 @@ void FolderInstaller::create_uploads() const
   if (!filesystem::exists(upload_folder))
   {
     create_directories(upload_folder);
-    set_owners(upload_folder, user.name, web_group());
+    set_owners(upload_folder, user.name, user.group);
   }
 }
 

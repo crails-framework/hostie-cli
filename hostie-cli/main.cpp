@@ -14,6 +14,7 @@
 #include "wizards/index.hpp"
 #include "nginx/index.hpp"
 #include "admin.hpp"
+#include "isolate_command.hpp"
 #include "hostie_variables.hpp"
 
 using namespace std;
@@ -34,6 +35,7 @@ int main(int argc, const char** argv)
   index.add_command("webapp",    []() { return std::make_shared<WebAppIndex>(); });
   index.add_command("nginx",     []() { return std::make_shared<Nginx::IndexCommand>(); }); // TODO check for nginx first ?
   index.add_command("wizard",    []() { return std::make_shared<WizardsIndex>(); });
+  index.add_command("isolate",   []() { return std::make_shared<IsolateCommand>(); });
   index.add_command("admin",     []() { return std::make_shared<AdminIndex>(); });
   if (index.initialize(argc, argv))
     return index.run();

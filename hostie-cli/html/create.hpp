@@ -12,6 +12,8 @@ namespace Html
     }
 
     int run() override;
+  protected:
+    bool web_server_reads_files() const override { return true; }
   private:
   };
 }

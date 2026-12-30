@@ -9,6 +9,7 @@
 #include "../databases/mysql.hpp"
 #include "../file_ownership.hpp"
 #include "../hostie_variables.hpp"
+#include "../isolation.hpp"
 
 using namespace std;
 using namespace NextCloud;
@@ -22,7 +23,6 @@ int CreateCommand::run()
 
     if (!load_user(user, options))
       return -1;
-    user.group = HostieVariables::global->variable("web-group");
     database.user = user.name;
     database.database_name = options["name"].as<string>();
     database.database_options = "CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci";
@@ -94,6 +94,8 @@ bool CreateCommand::prepare_nextcloud(const InstanceUser& user)
     cerr << "nextcloud source not found" << endl;
     return false;
   }
+  if (!Isolation::publish_shared_source(nextcloud_source))
+    return false;
   try
   {
     for (const auto& entry : filesystem::directory_iterator(nextcloud_source))

@@ -8,6 +8,7 @@
 #include "service.hpp"
 #include "user.hpp"
 #include "hostie_variables.hpp"
+#include "isolation.hpp"
 
 using namespace std;
   
@@ -100,7 +101,16 @@ bool StandardCreator::prepare_runtime_directory(const InstanceUser& user)
     "chgrp", {"-R", user.group, var_directory.string()}
   };
   cout << "+ " << chown_command << " && " << chgrp_command << endl;
-  return Crails::run_command(chown_command) && Crails::run_command(chgrp_command);
+  if (!Crails::run_command(chown_command) || !Crails::run_command(chgrp_command) ||
+      !Isolation::restrict_directory(var_directory))
+    return false;
+  if (web_server_reads_files())
+  {
+    if (!Isolation::add_web_server_to_group(user.group))
+      return false;
+    environment.set_variable("HOSTIE_ISOLATED", "1");
+  }
+  return true;
 }
 
 filesystem::path StandardCreator::get_log_directory() const

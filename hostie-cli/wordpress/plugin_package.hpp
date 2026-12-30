@@ -37,7 +37,8 @@ namespace Wordpress
     const std::filesystem::path& zip,
     const std::filesystem::path& target,
     const std::string& owner,
-    const std::string& group
+    const std::string& group,
+    bool shared = false // code used by several instances: readable by all
   );
 
   // Downloads `url` and does what install_plugin_zip does. Only https URLs
@@ -47,6 +48,7 @@ namespace Wordpress
     bool allow_http,
     const std::filesystem::path& target,
     const std::string& owner,
-    const std::string& group
+    const std::string& group,
+    bool shared = false // code used by several instances: readable by all
   );
 }

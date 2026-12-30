@@ -32,6 +32,7 @@ public:
 
   virtual bool prepare_environment_file();
   virtual bool prepare_runtime_directory(const InstanceUser&);
+  virtual bool web_server_reads_files() const { return false; }
   virtual bool prepare_log_directory(const SystemService&);
   virtual std::filesystem::path get_log_directory() const;
   virtual bool create_user(InstanceUser& user);

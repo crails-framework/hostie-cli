@@ -15,6 +15,7 @@
 #include "../databases/mysql.hpp"
 #include "../file_ownership.hpp"
 #include "../hostie_variables.hpp"
+#include "../isolation.hpp"
 #include "../php.hpp"
 
 using namespace std;
@@ -30,7 +31,6 @@ int CreateCommand::run()
 
     if (!load_user(user, options))
       return -1;
-    user.group = HostieVariables::global->variable("web-group");
     database.user = user.name;
     database.database_name = options["name"].as<string>();
     database.password = Crails::generate_random_string(
@@ -74,7 +74,7 @@ filesystem::path CreateCommand::find_wordpress_source() const
 
 bool CreateCommand::prepare_wordpress(const InstanceUser& user)
 {
-  return FolderInstaller{
+  return Isolation::publish_shared_source(find_wordpress_source()) && FolderInstaller{
     user,
     var_directory,
     find_wordpress_source()
@@ -129,7 +129,7 @@ bool CreateCommand::generate_wp_config(const InstanceUser& user, const MysqlData
       << "require_once(ABSPATH . 'wp-settings.php');\n";
     stream.close();
     Crails::chown(path, user.name);
-    Crails::chgrp(path, HostieVariables::global->variable("web-group"));
+    Crails::chgrp(path, user.group);
     filesystem::permissions(path,
       filesystem::perms::owner_read | filesystem::perms::group_read,
       filesystem::perm_options::replace);

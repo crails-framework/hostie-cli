@@ -1,4 +1,5 @@
 #include "user.hpp"
+#include "hostie_variables.hpp"
 #include <iostream>
 #include <sstream>
 #include <crails/cli/process.hpp>
@@ -30,9 +31,21 @@ bool InstanceUser::delete_user()
   if (user_exists())
   {
 #ifdef __FreeBSD__
-    return Crails::run_command({"pw", {"user", "del", "-n", name}});
+    if (!Crails::run_command({"pw", {"user", "del", "-n", name}}))
+      return false;
 #else
-    return Crails::run_command({"userdel", {name}});
+    if (!Crails::run_command({"userdel", {name}}))
+      return false;
+#endif
+  }
+  InstanceUser own{name, name}; // userdel keeps the group when it has other members (the web server is one)
+
+  if (name != HostieVariables::global->variable_or("web-group", "") && own.group_exists())
+  {
+#ifdef __FreeBSD__
+    return Crails::run_command({"pw", {"group", "del", "-n", name}});
+#else
+    return Crails::run_command({"groupdel", {name}});
 #endif
   }
   return true;

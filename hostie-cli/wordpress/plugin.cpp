@@ -1,4 +1,5 @@
 #include "plugin.hpp"
+#include "../isolation.hpp"
 #include "plugin_package.hpp"
 #include "wordpress_org.hpp"
 #include "version.hpp"
@@ -119,8 +120,7 @@ int PluginCommand::install_global(const string& slug, const string& url)
   }
   result = download_and_install_plugin(
     url, is_explicit_url(options), target,
-    HostieVariables::global->variable_or("web-user", ""),
-    HostieVariables::global->variable_or("web-group", "")
+    "root", "root", true
   );
   if (result.status != PackageResult::Installed)
     return report(exit_code_for(result), slug, result.message, "");
@@ -166,7 +166,7 @@ int PluginCommand::install_local(const string& slug, const string& url)
   result = download_and_install_plugin(
     url, is_explicit_url(options), target,
     environment.get_variable("APPLICATION_USER"),
-    HostieVariables::global->variable_or("web-group", "")
+    Isolation::primary_group(environment.get_variable("APPLICATION_USER"))
   );
   return report(exit_code_for(result), slug, result.message, result.version);
 }

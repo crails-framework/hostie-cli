@@ -1,5 +1,6 @@
 #pragma once
 #include "live_instance_command.hpp"
+#include "isolation.hpp"
 #include <crails/cli/process.hpp>
 #include <filesystem>
 #include <iostream>
@@ -36,6 +37,11 @@ public:
     command << "restore" << "-n" << environment.get_project_name()
             << "--id" << options["id"].as<string>();
     cout << "+ " << command << endl;
-    return Crails::run_command(command) ? 0 : 1;
+    if (!Crails::run_command(command))
+      return 1;
+    // the backup may hold the ownership of before the instance was isolated
+    if (environment.get_variable("HOSTIE_ISOLATED") == "1" && !Isolation::isolate_instance(environment))
+      return 1;
+    return 0;
   }
 };

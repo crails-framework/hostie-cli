@@ -158,40 +158,6 @@ bool WizardBase::install_package_from_urls() const
   return true;
 }
 
-bool WizardBase::apply_web_permissions(const filesystem::path& target) const
-{
-  auto uid = Crails::uid_from_username(HostieVariables::global->variable("web-user"));
-  auto gid = Crails::gid_from_groupname(HostieVariables::global->variable("web-group"));
-  auto directory_permissions =
-    filesystem::perms::owner_all |
-    filesystem::perms::group_read | filesystem::perms::group_exec;
-  auto exe_permissions = directory_permissions;
-  auto file_permissions =
-    filesystem::perms::owner_all | filesystem::perms::group_read;
-
-  for (const auto& entry : filesystem::directory_iterator(target))
-  {
-    const filesystem::path path = entry.path();
-
-    Crails::chown(path, uid);
-    Crails::chgrp(path, gid);
-    if (filesystem::is_directory(path))
-    {
-      filesystem::permissions(path, directory_permissions);
-      apply_web_permissions(path);
-    }
-    else if (path.extension() == ".php")
-    {
-      filesystem::permissions(path, exe_permissions);
-    }
-    else
-    {
-      filesystem::permissions(path, file_permissions);
-    }
-  }
-  return true;
-}
-
 bool WizardBase::checksum(const string_view command, const filesystem::path& filepath, const string_view hash)
 {
   Crails::ExecutableCommand sum_command(

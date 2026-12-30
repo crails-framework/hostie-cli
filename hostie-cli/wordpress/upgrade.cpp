@@ -4,6 +4,7 @@
 #include "../hostie_variables.hpp"
 #include "../phpfpm_creator.hpp"
 #include "plugin_copy.hpp"
+#include "../isolation.hpp"
 #include "sources.hpp"
 #include <iostream>
 
@@ -81,9 +82,11 @@ int MigrateVersionCommand::run()
   }
   var_directory = environment.get_variable("VAR_DIRECTORY");
   user.name = environment.get_variable("APPLICATION_USER");
-  user.group = HostieVariables::global->variable("web-group");
+  user.group = Isolation::primary_group(user.name);
   // Nothing of the instance has been touched yet: a failure here changes nothing
   if (!options.count("skip-global-plugins") && !carry_global_plugins(current_source, target_source))
+    return 1;
+  if (!Isolation::publish_shared_source(target_source))
     return 1;
   try
   {

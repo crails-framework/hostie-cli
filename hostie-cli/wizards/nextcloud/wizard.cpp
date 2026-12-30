@@ -1,4 +1,5 @@
 #include "wizard.hpp"
+#include "../../isolation.hpp"
 #include <sstream>
 #include <cstdlib>
 #include <iomanip>
@@ -31,7 +32,7 @@ bool Wizard::download_nextcloud()
     HostieVariables::global->save();
     if (generate_version_retriever())
     {
-      if (apply_web_permissions(target))
+      if (Isolation::publish_shared_source(target))
         return true;
       else
         cerr << "Failed to apply proper permissions on " << target << endl;
