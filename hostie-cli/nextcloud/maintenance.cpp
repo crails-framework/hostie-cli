@@ -197,7 +197,7 @@ bool NextCloud::point_config_to(const InstanceEnvironment& environment, const My
 {
   const fs::path directory = environment.get_variable("VAR_DIRECTORY");
   const string config = (directory / "config" / "config.php").string();
-  const string command = "sudo -u " + shell_quoted(environment.get_variable("APPLICATION_USER")) + " php";
+  Crails::ExecutableCommand command;
   ostringstream script;
 
   script
@@ -211,15 +211,10 @@ bool NextCloud::point_config_to(const InstanceEnvironment& environment, const My
     << "if (isset($CONFIG['datadirectory']) && basename($CONFIG['datadirectory']) === 'data')\n"
     << "  $CONFIG['datadirectory'] = " << php_string((directory / "data").string()) << ";\n"
     << "exit(file_put_contents($f, \"<?php\\n\\$CONFIG = \" . var_export($CONFIG, true) . \";\\n\") ? 0 : 1);\n";
-  // given on stdin: the password does not show up in the process list
-  FILE* php = popen(command.c_str(), "w");
-
-  if (!php)
-    return false;
-  const string source = script.str();
-  const bool written = fwrite(source.data(), 1, source.size(), php) == source.size();
-
-  return pclose(php) == 0 && written;
+  command.path = "sudo";
+  command << "-u" << environment.get_variable("APPLICATION_USER") << "php";
+  command.input = script.str();
+  return Crails::run_command(command);
 }
 
 bool NextCloud::has_restored_content(const InstanceEnvironment& environment, const MysqlDatabase& database)

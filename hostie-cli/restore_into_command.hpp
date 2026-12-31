@@ -1,7 +1,6 @@
 #pragma once
 #include "isolation.hpp"
-#include "redaction.hpp"
-#include <sstream>
+#include "database_reference.hpp"
 #include <crails/cli/process.hpp>
 #include <iostream>
 
@@ -29,19 +28,17 @@ public:
   {
     const std::string source_name = CREATOR::options.count("backup-name") ? CREATOR::options["backup-name"].template as<std::string>() : CREATOR::options["name"].template as<std::string>();
     Crails::ExecutableCommand command;
-    std::ostringstream printed;
 
     command.path = crails_backup_bin();
     command << "restore" << "-n" << source_name << "--id" << std::to_string(backup_id);
     apply_restore_targets(command, source_name, database);
-    printed << command;
-    std::cerr << "+ " << redact_secrets(printed.str()) << std::endl;
+    std::cerr << "+ " << command << std::endl;
     return Crails::run_command(command);
   }
 
   virtual void apply_restore_targets(Crails::ExecutableCommand& command, const std::string& source_name, const DATABASE& database) const
   {
     command << "-f" << ("directory.vardir:" + CREATOR::var_directory.string())
-            << "-d" << ("database." + std::string(DATABASE::backup_key) + '.' + source_name + ":" + database.get_url().to_string());
+            << "-d" << ("database." + std::string(DATABASE::backup_key) + '.' + source_name + ":" + database_reference(CREATOR::environment));
   }
 };

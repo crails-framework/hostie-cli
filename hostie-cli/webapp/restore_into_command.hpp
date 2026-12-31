@@ -1,4 +1,5 @@
 #pragma once
+#include "../database_reference.hpp"
 #include "create.hpp"
 #include "../databases/database.hpp"
 #include <crails/cli/process.hpp>
@@ -46,7 +47,7 @@ namespace WebApp
       command
         << "restore" << "-n" << source_name << "--id" << to_string(backup_id)
         << "-f" << ("directory.vardir:" + var_directory.string())
-        << "-d" << ("database." + string(database.type()) + '.' + source_name + ':' + database.get_url().to_string());
+        << "-d" << ("database." + string(database.type()) + '.' + source_name + ':' + database_reference(environment));
       // the command line holds the database password: not echoed
       cerr << "+ crails-backup restore -n " << source_name << " --id " << backup_id << endl;
       return Crails::run_command(command);

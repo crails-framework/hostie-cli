@@ -1,3 +1,4 @@
+#include "../database_reference.hpp"
 #include "restore_command.hpp"
 #include "maintenance.hpp"
 #include "../databases/mysql.hpp"
@@ -83,7 +84,7 @@ int NextCloud::RestoreCommand::run()
   command.path = crails_backup_bin();
   command << "restore" << "-n" << name << "--id" << options["id"].as<string>()
           << "-f" << ("directory.vardir:" + var_directory.string())
-          << "-d" << ("database.mysql." + database.database_name + ':' + url.to_string());
+          << "-d" << ("database.mysql." + database.database_name + ':' + database_reference(environment));
   bool restored = database.drop_database() && database.prepare_database();
 
   restored = restored && Crails::run_command(command)

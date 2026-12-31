@@ -1,4 +1,3 @@
-#include "../redaction.hpp"
 #include <crails/utils/random_string.hpp>
 #include <crails/utils/semantics.hpp>
 #include <crails/cli/process.hpp>
@@ -161,27 +160,51 @@ bool CreateCommand::run_occ_command(const InstanceUser& user, const std::string&
   stream
     << "sudo -u " << user.name << ' '
     << "php occ " << command;
-  cout << "+ " << redact_secrets(stream.str()) << endl;
+  cout << "+ " << stream.str() << endl;
   if (options.count("skip-install") > 0)
     return true;
   return std::system(stream.str().c_str()) == 0;
 }
 
+// `occ maintenance:install` takes the passwords as arguments. They are set up inside PHP, from a script read on the standard input, so that no command line holds them.
 bool CreateCommand::install_nextcloud(const InstanceUser& user, const MysqlDatabase& database)
 {
-  stringstream command;
+  const vector<string> arguments{
+    "occ", "maintenance:install", "--no-interaction",
+    "--database", "mysql",
+    "--database-host", database.hostname,
+    "--database-port", to_string(database.port),
+    "--database-user", database.user,
+    "--database-pass", database.password,
+    "--database-name", database.database_name,
+    "--admin-user", default_admin_login(),
+    "--admin-pass", default_admin_password()
+  };
+  Crails::WithPath path_lock(var_directory);
+  Crails::ExecutableCommand command;
+  ostringstream script;
 
-  command
-    << "maintenance:install --no-interaction"
-    << " --database mysql"
-    << " --database-host " << quoted(database.hostname, '\'')
-    << " --database-port " << database.port
-    << " --database-user " << quoted(database.user, '\'')
-    << " --database-pass " << quoted(database.password, '\'')
-    << " --database-name " << quoted(database.database_name, '\'')
-    << " --admin-user " << quoted(default_admin_login(), '\'')
-    << " --admin-pass " << quoted(default_admin_password(), '\'');
-  return run_occ_command(user, command.str());
+  script << "<?php\n$_SERVER['argv'] = [";
+  for (const string& argument : arguments)
+  {
+    script << '\'';
+    for (const char c : argument)
+      script << (c == '\'' || c == '\\' ? "\\" : "") << c;
+    script << "', ";
+  }
+  script
+    << "];\n"
+    << "$_SERVER['argc'] = count($_SERVER['argv']);\n"
+    << "$argv = $_SERVER['argv'];\n"
+    << "$argc = $_SERVER['argc'];\n"
+    << "require getcwd() . '/console.php';\n";
+  command.path = "sudo";
+  command << "-u" << user.name << "php";
+  cout << "+ sudo -u " << user.name << " php occ maintenance:install" << endl;
+  if (options.count("skip-install") > 0)
+    return true;
+  command.input = script.str();
+  return Crails::run_command(command);
 }
 
 bool CreateCommand::post_install_nextcloud(const InstanceUser& user)

@@ -30,5 +30,5 @@ struct MysqlDatabase
   std::vector<std::string> table_names() const;
 
 private:
-  Crails::ExecutableCommand sql_query_command(const std::string_view, const std::string_view database = "") const;
+  bool run_sql(const std::string_view query, const std::string_view database, std::string* output) const;
 };

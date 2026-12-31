@@ -1,3 +1,4 @@
+#include "../database_reference.hpp"
 #include "backup_command.hpp"
 #include "maintenance.hpp"
 #include <iostream>
@@ -8,7 +9,7 @@ using namespace NextCloud;
 void NextCloud::BackupCommand::append_backup_source_params(Crails::ExecutableCommand& command) const
 {
   command
-    << "-d" << environment.get_variable("DATABASE_URL")
+    << "-d" << database_reference(environment)
     << "-f" << ("vardir:" + environment.get_variable("VAR_DIRECTORY"));
 }
 

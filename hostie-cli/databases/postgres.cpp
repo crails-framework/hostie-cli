@@ -36,7 +36,7 @@ Crails::DatabaseUrl PostgresDatabase::get_url() const
   return url;
 }
 
-Crails::ExecutableCommand PostgresDatabase::sql_query_command(const string_view query, const string_view database) const
+bool PostgresDatabase::run_sql(const string_view query, const string_view database, string* output) const
 {
   Crails::ExecutableCommand command;
   const string postgres_username = "postgres";
@@ -51,13 +51,14 @@ Crails::ExecutableCommand PostgresDatabase::sql_query_command(const string_view 
           << "-p" << to_string(port);
   if (database.length() > 0)
     command << "-d" << database;
-  command << "-tAc" << query;
-  return command;
+  command << "-qtA" << "-v" << "ON_ERROR_STOP=1";
+  command.input = string(query) + ";\n";
+  return output ? Crails::run_command(command, *output) : Crails::run_command(command);
 }
 
 bool PostgresDatabase::run_query(const string_view query, const string_view database) const
 {
-  return Crails::run_command(sql_query_command(query, database));
+  return run_sql(query, database, nullptr);
 }
 
 bool PostgresDatabase::table_exists(const string_view name) const
@@ -73,7 +74,7 @@ optional<uint64_t> PostgresDatabase::disk_usage() const
   string output;
   string query = "SELECT pg_database_size(" + sql_string_literal(database_name, false) + ')';
 
-  if (Crails::run_command(sql_query_command(string_view(query)), output))
+  if (run_sql(query, "", &output))
     return parse_trailing_integer(output);
   cerr << "failed to measure the size of database " << database_name << endl;
   return {};
@@ -84,7 +85,7 @@ bool PostgresDatabase::user_exists() const
   string output;
   string query = "SELECT 1 FROM pg_roles WHERE rolname='" + user + '\'';
 
-  if (Crails::run_command(sql_query_command(string_view(query)), output))
+  if (run_sql(query, "", &output))
     return output.find('1') != string::npos;
   return false;
 }

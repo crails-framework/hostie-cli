@@ -65,11 +65,13 @@ public:
   bool run_sql_query(const std::string_view query)
   {
     using namespace std;
-    ostringstream command;
+    Crails::ExecutableCommand command;
 
+    command.path = "mysql";
+    command << "-u" << "root";
     if (mysql_password_required)
-      command << "MYSQL_PWD=" << quoted(password) << ' ';
-    command << "mysql -u root -e " << quoted(query);
-    return std::system(command.str().c_str()) == 0;
+      command.env.emplace("MYSQL_PWD", password);
+    command.input = string(query) + '\n';
+    return Crails::run_command(command);
   }
 };

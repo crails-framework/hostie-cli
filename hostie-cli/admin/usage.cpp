@@ -58,9 +58,10 @@ static UsageBytes mongodb_usage(const string& url)
   string output;
 
   command.path = "mongosh";
+  command.env.emplace("MONGO_URL", url);
   command
-    << url << "--quiet" << "--eval"
-    << "const s = db.stats(); print(Math.round(s.storageSize + s.indexSize))";
+    << "--nodb" << "--quiet" << "--eval"
+    << "const s = connect(process.env.MONGO_URL).stats(); print(Math.round(s.storageSize + s.indexSize))";
   if (Crails::run_command(command, output))
     return parse_trailing_integer(output);
   cerr << "failed to measure the size of the mongodb database" << endl;

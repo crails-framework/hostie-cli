@@ -1,3 +1,4 @@
+#include "../database_reference.hpp"
 #include "restore_into_command.hpp"
 #include "folder_install.hpp"
 #include "sources.hpp"
@@ -96,7 +97,7 @@ void RestoreIntoCommand::apply_restore_targets(Crails::ExecutableCommand& comman
 {
   // WordPress backups hold wp-content only (see Wordpress::BackupCommand)
   command << "-f" << ("directory.vardir:" + (var_directory / "wp-content").string())
-          << "-d" << ("database." + string(MysqlDatabase::backup_key) + '.' + source_name + ':' + database.get_url().to_string());
+          << "-d" << ("database." + string(MysqlDatabase::backup_key) + '.' + source_name + ':' + database_reference(environment));
 }
 
 bool RestoreIntoCommand::post_install_actions(const MysqlDatabase& database)

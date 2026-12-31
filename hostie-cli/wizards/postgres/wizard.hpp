@@ -38,19 +38,17 @@ public:
 
   bool alter_postgres_user()
   {
-    using namespace std;
-    stringstream command;
-
-    command << "ALTER USER postgres WITH PASSWORD '\"'\"'" << password << "'\"'\"'";
-    return run_sql_query(string_view(command.str()));
+    return run_sql_query("ALTER USER postgres WITH PASSWORD '" + password + "';");
   }
 
   bool run_sql_query(const std::string_view query)
   {
     using namespace std;
-    stringstream command;
+    Crails::ExecutableCommand command;
 
-    command << "su postgres -c 'psql -c \"" << query << "\"'";
-    return std::system(command.str().c_str()) == 0;
+    command.path = "su";
+    command << "postgres" << "-c" << "psql -v ON_ERROR_STOP=1";
+    command.input = string(query) + '\n';
+    return Crails::run_command(command);
   }
 };

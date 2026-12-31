@@ -29,5 +29,5 @@ struct PostgresDatabase
   std::optional<std::uint64_t> disk_usage() const;
 
 private:
-  Crails::ExecutableCommand sql_query_command(const std::string_view, const std::string_view database = "") const;
+  bool run_sql(const std::string_view query, const std::string_view database, std::string* output) const;
 };

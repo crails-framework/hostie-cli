@@ -36,7 +36,7 @@ Crails::DatabaseUrl MysqlDatabase::get_url() const
   return url;
 }
 
-Crails::ExecutableCommand MysqlDatabase::sql_query_command(const string_view query, const string_view db_name) const
+bool MysqlDatabase::run_sql(const string_view query, const string_view db_name, string* output) const
 {
   Crails::ExecutableCommand command;
 
@@ -51,16 +51,14 @@ Crails::ExecutableCommand MysqlDatabase::sql_query_command(const string_view que
     << "-P" << to_string(port);
   if (db_name.length())
     command << "-D" << db_name;
-  command << "-e" << query;
   cerr << "sql query: " << redact_secrets(query) << endl;
-  return command;
+  command.input = string(query) + ";\n";
+  return output ? Crails::run_command(command, *output) : Crails::run_command(command);
 }
 
 bool MysqlDatabase::run_query(const string_view query, const string_view db_name) const
 {
-  Crails::ExecutableCommand command = sql_query_command(query, db_name);
-
-  return Crails::run_command(command);
+  return run_sql(query, db_name, nullptr);
 }
 
 optional<uint64_t> MysqlDatabase::disk_usage() const
@@ -71,7 +69,7 @@ optional<uint64_t> MysqlDatabase::disk_usage() const
     "FROM information_schema.tables "
     "WHERE table_schema = " + sql_string_literal(database_name, true);
 
-  if (Crails::run_command(sql_query_command(string_view(query)), output))
+  if (run_sql(query, "", &output))
     return parse_trailing_integer(output);
   cerr << "failed to measure the size of database " << database_name << endl;
   return nullopt;
@@ -82,7 +80,7 @@ bool MysqlDatabase::user_exists() const
   string output;
   string query = "SELECT COUNT(User) FROM mysql.user WHERE User='" + user + '\'';
 
-  if (Crails::run_command(sql_query_command(string_view(query)), output))
+  if (run_sql(query, "", &output))
     return output.find('1') != string::npos;
   return false;
 }
@@ -136,7 +134,7 @@ std::vector<string> MysqlDatabase::table_names() const
   std::vector<string> names;
   string output, line;
 
-  if (Crails::run_command(sql_query_command("SHOW TABLES", database_name), output))
+  if (run_sql("SHOW TABLES", database_name, &output))
   {
     istringstream stream(output);
 
