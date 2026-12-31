@@ -287,7 +287,7 @@ bool Isolation::isolate_instance(InstanceEnvironment& environment)
   const string type = environment.get_variable("APPLICATION_TYPE");
   const string user = environment.get_variable("APPLICATION_USER");
   const fs::path var_directory = environment.get_variable("VAR_DIRECTORY");
-  const bool served = type == "Wordpress" || type == "NextCloud" || type == "HTML";
+  const bool served = type == "Wordpress" || type == "NextCloud" || type == "Matomo" || type == "HTML";
 
   if (user.empty() || user == "root" || user == web_user() || Crails::uid_from_username(user) < 0)
   {
@@ -313,9 +313,15 @@ bool Isolation::isolate_instance(InstanceEnvironment& environment)
     cerr << "unknown web-group, run `hostie-cli wizard nginx`" << endl;
     return false;
   }
+  if (source.empty() && (type == "Wordpress" || type == "NextCloud"))
+  {
+    cerr << "shared source directory not found for " << type << endl;
+    return false;
+  }
   // The order matters: the web server has to be able to read the files by the
   // time they change group.
-  if (type != "HTML" && !publish_shared_source(source))
+  // Matomo and HTML instances have their own copy of their code
+  if (!source.empty() && !publish_shared_source(source))
     return false;
   if (!instance.require() || !add_web_server_to_group(instance.group))
     return false;
@@ -325,9 +331,10 @@ bool Isolation::isolate_instance(InstanceEnvironment& environment)
     cerr << "could not change the group of every file in " << var_directory << endl;
     return false;
   }
+  if (!source.empty())
+    own_source_links(var_directory, source);
   if (type != "HTML")
   {
-    own_source_links(var_directory, source);
     if (!set_fpm_pool_group(environment, instance.group))
       return false;
   }

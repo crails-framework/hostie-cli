@@ -11,11 +11,13 @@
 #include "nextcloud/index.hpp"
 #include "html/index.hpp"
 #include "webapp/index.hpp"
+#include "matomo/index.hpp"
 #include "wizards/index.hpp"
 #include "nginx/index.hpp"
 #include "admin.hpp"
 #include "isolate_command.hpp"
 #include "hostie_variables.hpp"
+#include <crails/logger.hpp>
 
 using namespace std;
 
@@ -23,6 +25,8 @@ bool sudo = false;
 
 int main(int argc, const char** argv)
 {
+  // the HTTP client logs whole requests and answers, secrets included, at debug level
+  Crails::logger.set_log_level(Crails::Logger::Info);
   HostieVariables::global = make_unique<HostieVariables>();
   Crails::CommandIndex index;
   Crails::WithPath path_lock(HostieVariables::global->variable_or("hostie-root-path", "/var/lib/hosties"));
@@ -31,6 +35,7 @@ int main(int argc, const char** argv)
   index.add_command("wordpress", []() { return std::make_shared<WordpressIndex>(); });
   index.add_command("odoo",      []() { return std::make_shared<OdooIndex>(); });
   index.add_command("nextcloud", []() { return std::make_shared<NextCloudIndex>(); });
+  index.add_command("matomo",    []() { return std::make_shared<MatomoIndex>(); });
   index.add_command("html",      []() { return std::make_shared<HtmlIndex>(); });
   index.add_command("webapp",    []() { return std::make_shared<WebAppIndex>(); });
   index.add_command("nginx",     []() { return std::make_shared<Nginx::IndexCommand>(); }); // TODO check for nginx first ?

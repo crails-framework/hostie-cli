@@ -1,5 +1,6 @@
 #pragma once
 #include <crails/cli/command_index.hpp>
+#include "keycloak_command.hpp"
 #include "create.hpp"
 #include "../environment_command.hpp"
 #include "list_command.hpp"
@@ -31,5 +32,7 @@ public:
     add_command("plugins", []() { return std::make_shared<Wordpress::PluginsCommand>(); });
     add_command("search", []() { return std::make_shared<Wordpress::SearchCommand>(); });
     add_command("source", []() { return std::make_shared<Wordpress::SourceCommand>(); });
+    if (::Keycloak::configured())
+      add_command("keycloak", []() { return std::make_shared<Wordpress::KeycloakCommand>(); });
   }
 };

@@ -19,12 +19,12 @@ if [ $1 == "hostie-cli" ] ; then
   depends+=("curl")
 fi
 
-if grep libcrypto "manifest" ; then
+if grep libcrypto "$manifest" ; then
   echo "+ Found dependency to openssl"
   depends+=("openssl")
 fi
 
-if grep libbacktrace "manifest" && $1 != "libbacktrace" ; then
+if [ $1 != "libbacktrace" ] && grep libbacktrace "$manifest" ; then
   echo "+ Found dependency to libbacktrace"
   depends+=("libbacktrace")
 fi
@@ -37,7 +37,16 @@ do
   fi
 done
 
-for crailslib in encrypt semantics cli logger random readfile database-url crontab
+if grep libdatatree "$manifest" | grep depends ; then
+  depends+=("libdatatree (>= 2.0.0)")
+fi
+
+# the core library, which is not suffixed like the others
+if grep -E '(\{| )libcrails( |\})' "$manifest" | grep depends ; then
+  depends+=("libcrails (>= 2.0.0)")
+fi
+
+for crailslib in encrypt semantics cli logger random readfile database-url crontab http-client keycloak
 do
   if grep libcrails-$crailslib "$manifest" | grep depends ; then
     echo "+ Found dependency to libcrails-$crailslib"

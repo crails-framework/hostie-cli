@@ -1,6 +1,7 @@
 #include "php.hpp"
 #include "environment.hpp"
 #include <crails/cli/process.hpp>
+#include <crails/cli/with_path.hpp>
 
 using namespace std;
 
@@ -28,4 +29,28 @@ filesystem::path fpm_pool_path(const InstanceEnvironment& environment)
       return candidate / filename;
   }
   return filesystem::path();
+}
+
+string php_string(const string& value)
+{
+  string result = "'";
+
+  for (char c : value)
+  {
+    if (c == '\'' || c == '\\')
+      result += '\\';
+    result += c;
+  }
+  return result + '\'';
+}
+
+bool run_php_script(const string& user, const filesystem::path& directory, const string& script)
+{
+  Crails::WithPath path_lock(directory);
+  Crails::ExecutableCommand command;
+
+  command.path = "sudo";
+  command << "-u" << user << "php";
+  command.input = script;
+  return Crails::run_command(command);
 }

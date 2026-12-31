@@ -1,6 +1,7 @@
 #pragma once
 #include "../redaction.hpp"
 #include "live_instance_command.hpp"
+#include "../keycloak/integration.hpp"
 #include "../databases/postgres.hpp"
 #include "../user.hpp"
 #include "../service.hpp"
@@ -40,6 +41,7 @@ namespace CrailsCms
         cerr << "removing service file" << endl;
         if (!filesystem::remove(service.service_file_path()))
           return -1;
+        Keycloak::forget_instance(environment);
         cerr << "removing environment file" << endl;
         if (!filesystem::remove(environment.get_path()))
           return -1;

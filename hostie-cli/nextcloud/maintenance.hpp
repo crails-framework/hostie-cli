@@ -1,6 +1,8 @@
 #pragma once
 #include <filesystem>
 #include <string>
+#include <vector>
+#include <map>
 
 class InstanceEnvironment;
 class MysqlDatabase;
@@ -10,6 +12,7 @@ namespace NextCloud
 {
   // Runs `php occ <arguments>` as the instance's user
   bool occ(const InstanceEnvironment&, const std::string& arguments);
+  bool occ_with_secrets(const InstanceEnvironment&, const std::vector<std::string>& arguments, const std::map<std::string, std::string>& variables = {});
   bool set_maintenance_mode(const InstanceEnvironment&, bool enabled);
 
   // Files of /etc/cron.d: one for the background tasks, one for backups

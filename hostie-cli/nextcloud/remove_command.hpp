@@ -1,6 +1,7 @@
 #pragma once
 #include "../redaction.hpp"
 #include "live_instance_command.hpp"
+#include "../keycloak/integration.hpp"
 #include "../databases/mysql.hpp"
 #include "../user.hpp"
 #include "maintenance.hpp"
@@ -35,6 +36,7 @@ namespace NextCloud
       database.from_url(string_view(database_url));
       cerr << "dropping database" << endl;
       database.drop_database();
+      Keycloak::forget_instance(environment);
       cerr << "removing environment file" << endl;
       if (!filesystem::remove(environment.get_path()))
         return -1;

@@ -1,6 +1,8 @@
 #include "maintenance.hpp"
+#include "../cron.hpp"
 #include "../environment.hpp"
 #include "../databases/mysql.hpp"
+#include "../php.hpp"
 #include <crails/cli/filesystem.hpp>
 #include <cstdio>
 #include <cstdlib>
@@ -11,29 +13,8 @@
 #include <unistd.h>
 
 using namespace std;
+using Cron::shell_quoted;
 namespace fs = std::filesystem;
-
-static string shell_quoted(const string& value)
-{
-  string result = "'";
-
-  for (char c : value)
-    result += c == '\'' ? string("'\\''") : string(1, c);
-  return result + '\'';
-}
-
-static string php_string(const string& value)
-{
-  string result = "'";
-
-  for (char c : value)
-  {
-    if (c == '\'' || c == '\\')
-      result += '\\';
-    result += c;
-  }
-  return result + '\'';
-}
 
 bool NextCloud::occ(const InstanceEnvironment& environment, const string& arguments)
 {
@@ -51,66 +32,21 @@ bool NextCloud::set_maintenance_mode(const InstanceEnvironment& environment, boo
   return occ(environment, enabled ? "maintenance:mode --on" : "maintenance:mode --off");
 }
 
-static fs::path cron_directory()
-{
-#ifdef __FreeBSD__
-  return "/usr/local/etc/cron.d";
-#else
-  return "/etc/cron.d";
-#endif
-}
-
-// cron ignores files of cron.d with other characters than these in their name
-static string cron_file_name(const string& instance)
-{
-  string result;
-
-  for (unsigned char c : instance)
-  {
-    if (isalnum(c) || c == '-' || c == '_')
-      result += c;
-    else
-      result += "_x" + to_string(static_cast<int>(c)) + '_';
-  }
-  return result;
-}
-
 fs::path NextCloud::background_job_path(const string& instance)
 {
-  return cron_directory() / ("hostie-nextcloud-" + cron_file_name(instance));
+  return Cron::job_path("nextcloud", instance);
 }
 
 fs::path NextCloud::backup_job_path(const string& instance)
 {
-  return cron_directory() / ("hostie-backup-" + cron_file_name(instance));
-}
-
-static bool write_cron_file(const fs::path& path, const string& line)
-{
-  error_code error;
-
-  fs::create_directories(path.parent_path(), error);
-  ofstream stream(path);
-
-  stream
-    << "# managed by hostie-cli\n"
-    << "SHELL=/bin/sh\n"
-    << "PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\n"
-    << line << '\n';
-  stream.close();
-  fs::permissions(path,
-    fs::perms::owner_read | fs::perms::owner_write | fs::perms::group_read | fs::perms::others_read,
-    fs::perm_options::replace, error);
-  if (!stream.good() || error)
-    cerr << "could not write " << path << endl;
-  return stream.good() && !error;
+  return Cron::backup_job_path(instance);
 }
 
 bool NextCloud::install_background_job(const InstanceEnvironment& environment)
 {
   const string directory = environment.get_variable("VAR_DIRECTORY");
   const string user = environment.get_variable("APPLICATION_USER");
-  const bool written = write_cron_file(
+  const bool written = Cron::write_job(
     background_job_path(environment.get_project_name()),
     "*/5 * * * * " + user + " php -f " + shell_quoted(directory + "/cron.php")
   );
@@ -121,46 +57,12 @@ bool NextCloud::install_background_job(const InstanceEnvironment& environment)
 
 bool NextCloud::is_cron_schedule(const string& schedule)
 {
-  istringstream stream(schedule);
-  string field;
-  int count = 0;
-
-  // this ends up in root's cron: five fields and nothing else
-  for (char c : schedule)
-    if (!isalnum(static_cast<unsigned char>(c)) && c != '*' && c != '/' && c != ',' && c != '-' && c != ' ')
-      return false;
-  while (stream >> field)
-    ++count;
-  return count == 5;
-}
-
-static string hostie_executable()
-{
-  error_code error;
-  const fs::path self = fs::read_symlink("/proc/self/exe", error);
-
-  return error ? Crails::which("hostie-cli") : self.string();
+  return Cron::is_schedule(schedule);
 }
 
 bool NextCloud::install_backup_job(const InstanceEnvironment& environment, const string& schedule)
 {
-  const string name = environment.get_project_name();
-  const fs::path log = "/var/log/hostie-backup-" + cron_file_name(name) + ".log";
-  ostringstream line;
-  error_code error;
-
-  // the log holds command lines with database passwords: root only
-  ofstream(log, ios::app).close();
-  fs::permissions(log, fs::perms::owner_read | fs::perms::owner_write, fs::perm_options::replace, error);
-  line << schedule << " root ";
-  for (const char* variable : {"HOSTIE_RC", "HOSTIE_ROOT_PATH"})
-  {
-    if (getenv(variable))
-      line << variable << '=' << shell_quoted(getenv(variable)) << ' ';
-  }
-  line << shell_quoted(hostie_executable()) << " nextcloud backup --name " << shell_quoted(name)
-       << " --action run >> " << shell_quoted(log.string()) << " 2>&1";
-  return write_cron_file(backup_job_path(name), line.str());
+  return Cron::install_backup_job(environment, "nextcloud", schedule);
 }
 
 void NextCloud::remove_jobs(const string& instance)
@@ -197,7 +99,6 @@ bool NextCloud::point_config_to(const InstanceEnvironment& environment, const My
 {
   const fs::path directory = environment.get_variable("VAR_DIRECTORY");
   const string config = (directory / "config" / "config.php").string();
-  Crails::ExecutableCommand command;
   ostringstream script;
 
   script
@@ -211,10 +112,27 @@ bool NextCloud::point_config_to(const InstanceEnvironment& environment, const My
     << "if (isset($CONFIG['datadirectory']) && basename($CONFIG['datadirectory']) === 'data')\n"
     << "  $CONFIG['datadirectory'] = " << php_string((directory / "data").string()) << ";\n"
     << "exit(file_put_contents($f, \"<?php\\n\\$CONFIG = \" . var_export($CONFIG, true) . \";\\n\") ? 0 : 1);\n";
-  command.path = "sudo";
-  command << "-u" << environment.get_variable("APPLICATION_USER") << "php";
-  command.input = script.str();
-  return Crails::run_command(command);
+  return run_php_script(environment.get_variable("APPLICATION_USER"), directory, script.str());
+}
+
+// Same as `php occ <arguments>`, for arguments that hold secrets: they are set up inside PHP instead of being on a command line.
+bool NextCloud::occ_with_secrets(const InstanceEnvironment& environment, const vector<string>& arguments, const map<string, string>& variables)
+{
+  ostringstream script;
+
+  script << "<?php\n";
+  for (const auto& [name, value] : variables)
+    script << "putenv(" << php_string(name + '=' + value) << ");\n";
+  script << "$_SERVER['argv'] = ['occ', ";
+  for (const string& argument : arguments)
+    script << php_string(argument) << ", ";
+  script
+    << "];\n"
+    << "$_SERVER['argc'] = count($_SERVER['argv']);\n"
+    << "$argv = $_SERVER['argv'];\n"
+    << "$argc = $_SERVER['argc'];\n"
+    << "require getcwd() . '/console.php';\n";
+  return run_php_script(environment.get_variable("APPLICATION_USER"), environment.get_variable("VAR_DIRECTORY"), script.str());
 }
 
 bool NextCloud::has_restored_content(const InstanceEnvironment& environment, const MysqlDatabase& database)

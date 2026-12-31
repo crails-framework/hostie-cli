@@ -1,5 +1,6 @@
 #pragma once
 #include <crails/cli/command_index.hpp>
+#include "keycloak_command.hpp"
 #include "create.hpp"
 #include "../environment_command.hpp"
 #include "list_command.hpp"
@@ -23,5 +24,7 @@ public:
     add_command("restore", []() { return std::make_shared<NextCloud::RestoreCommand>(); });
     add_command("restore-into", []() { return std::make_shared<NextCloud::RestoreIntoCommand>(); });
     add_command("cron", []() { return std::make_shared<NextCloud::CronCommand>(); });
+    if (::Keycloak::configured())
+      add_command("keycloak", []() { return std::make_shared<NextCloud::KeycloakCommand>(); });
   }
 };

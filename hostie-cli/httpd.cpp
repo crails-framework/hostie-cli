@@ -23,6 +23,16 @@ namespace NextCloud
   void site_initializer(const InstanceEnvironment&, Site&);
 }
 
+namespace Matomo
+{
+  void site_initializer(const InstanceEnvironment&, Site&);
+}
+
+namespace Keycloak
+{
+  void site_initializer(const InstanceEnvironment&, Site&);
+}
+
 namespace Html
 {
   void site_initializer(const InstanceEnvironment&, Site&);
@@ -33,5 +43,7 @@ const map<string, SiteInitializer> Site::initializers{
   {"CrailsCMS", &CrailsCMS::site_initializer},
   {"Odoo",      &Odoo::site_initializer},
   {"NextCloud", &NextCloud::site_initializer},
-  {"HTML",      &Html::site_initializer}
+  {"HTML",      &Html::site_initializer},
+  {"Keycloak",  &Keycloak::site_initializer},
+  {"Matomo",    &Matomo::site_initializer}
 };

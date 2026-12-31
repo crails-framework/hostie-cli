@@ -1,5 +1,6 @@
 #pragma once
 #include <crails/cli/command_index.hpp>
+#include "keycloak_command.hpp"
 #include "create.hpp"
 #include "../environment_command.hpp"
 #include "list_command.hpp"
@@ -25,5 +26,7 @@ public:
     add_command("backup", []() { return std::make_shared<CrailsCms::BackupCommand>(); });
     add_command("restore", []() { return std::make_shared<CrailsCms::RestoreCommand>(); });
     add_command("restore-into", []() { return std::make_shared<CrailsCms::RestoreIntoCommand>(); });
+    if (::Keycloak::configured())
+      add_command("keycloak", []() { return std::make_shared<CrailsCms::KeycloakCommand>(); });
   }
 };
