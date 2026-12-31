@@ -5,6 +5,7 @@
 #include <sstream>
 #include <fstream>
 #include "create.hpp"
+#include "maintenance.hpp"
 #include "../user.hpp"
 #include "../databases/mysql.hpp"
 #include "../file_ownership.hpp"
@@ -52,10 +53,19 @@ int CreateCommand::run()
       if (post_install_actions(database))
       {
         if (install_nextcloud(user, database) && post_install_nextcloud(user))
+        {
+          if (options.count("skip-install") == 0 && !install_background_job(environment))
+          {
+            cerr << "could not install the background job (retry with `nextcloud cron -a add`)" << endl;
+            return 14;
+          }
           return 0;
+        }
         else
           cerr << "Failed to run `occ maintenance:install` and post-install hooks" << endl;
       }
+      else
+        return cancel(user, database);
       return 14;
     }
     return cancel(user, database);
@@ -224,6 +234,7 @@ void CreateCommand::append_custom_fpm_pool_settings(ostream& stream)
 
 int CreateCommand::cancel(InstanceUser& user, MysqlDatabase& database)
 {
+  remove_jobs(environment.get_project_name());
   if ((state & DatabaseCreated) > 0)
     database.drop_database();
   return PhpFpmCreator::cancel(user);

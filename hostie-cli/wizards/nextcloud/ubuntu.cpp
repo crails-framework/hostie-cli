@@ -11,6 +11,7 @@ int Wizard::run()
   requirements = {
     "php",
     "php-fpm",
+    "cron",           // background tasks and backups
     "php-mysql",
     "php-bcmath",     // for passwordless login
     "php-curl",

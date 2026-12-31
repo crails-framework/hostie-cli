@@ -2,6 +2,7 @@
 #include "live_instance_command.hpp"
 #include "../databases/mysql.hpp"
 #include "../user.hpp"
+#include "maintenance.hpp"
 #include "../nginx/remove_command.hpp"
 #include <iostream>
 #include <filesystem>
@@ -25,6 +26,8 @@ namespace NextCloud
 
       user.name = environment.get_variable("APPLICATION_USER");
       database_url = environment.get_variable("DATABASE_URL");
+      cerr << "removing background and backup jobs" << endl;
+      remove_jobs(options["name"].as<string>());
       cerr << "removing nginx site" << endl;
       Nginx::remove_site(options["name"].as<string>());
       cerr << "loading database from url " << database_url << endl;

@@ -4,6 +4,10 @@
 #include "../environment_command.hpp"
 #include "list_command.hpp"
 #include "remove_command.hpp"
+#include "backup_command.hpp"
+#include "restore_command.hpp"
+#include "restore_into_command.hpp"
+#include "cron_command.hpp"
 
 class NextCloudIndex : public Crails::CommandIndex
 {
@@ -15,8 +19,9 @@ public:
     add_command("config", []() { return std::make_shared<EnvironmentCommand<NextCloud::LiveInstanceCommand>>(); });
     add_command("create", []() { return std::make_shared<CreateCommand>(); });
     add_command("remove", []() { return std::make_shared<RemoveCommand>(); });
-    //add_command("backup", []() { return std::make_shared<NextCloud::BackupCommand>(); });
-    //add_command("restore", []() { return std::make_shared<NextCloud::RestoreCommand>(); });
-    //add_command("restore-into", []() { return std::make_shared<NextCloud::RestoreIntoCommand>(); });
+    add_command("backup", []() { return std::make_shared<NextCloud::BackupCommand>(); });
+    add_command("restore", []() { return std::make_shared<NextCloud::RestoreCommand>(); });
+    add_command("restore-into", []() { return std::make_shared<NextCloud::RestoreIntoCommand>(); });
+    add_command("cron", []() { return std::make_shared<NextCloud::CronCommand>(); });
   }
 };
