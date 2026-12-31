@@ -1,4 +1,5 @@
 #pragma once
+#include "../redaction.hpp"
 #include "live_instance_command.hpp"
 #include "../databases/mysql.hpp"
 #include "../user.hpp"
@@ -30,7 +31,7 @@ namespace NextCloud
       remove_jobs(options["name"].as<string>());
       cerr << "removing nginx site" << endl;
       Nginx::remove_site(options["name"].as<string>());
-      cerr << "loading database from url " << database_url << endl;
+      cerr << "loading database from url " << redact_secrets(database_url) << endl;
       database.from_url(string_view(database_url));
       cerr << "dropping database" << endl;
       database.drop_database();

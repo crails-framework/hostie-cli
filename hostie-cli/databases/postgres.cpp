@@ -1,3 +1,4 @@
+#include "../redaction.hpp"
 #include <crails/cli/process.hpp>
 #include <iostream>
 #include <iomanip>
@@ -42,7 +43,7 @@ Crails::ExecutableCommand PostgresDatabase::sql_query_command(const string_view 
   const string postgres_password = HostieVariables::global->variable("postgres_root");
 
   setenv("PGPASSWORD", postgres_password.c_str(), 1);
-  cerr << "sql query: " << query << endl;
+  cerr << "sql query: " << redact_secrets(query) << endl;
   command.path = "psql";
   command 
           << "-U" << postgres_username
@@ -51,7 +52,6 @@ Crails::ExecutableCommand PostgresDatabase::sql_query_command(const string_view 
   if (database.length() > 0)
     command << "-d" << database;
   command << "-tAc" << query;
-  cerr << "== " << command << endl;
   return command;
 }
 

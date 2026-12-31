@@ -1,4 +1,5 @@
 #pragma once
+#include "../redaction.hpp"
 #include "live_instance_command.hpp"
 #include "../databases/postgres.hpp"
 #include "../user.hpp"
@@ -32,7 +33,7 @@ namespace Odoo
       {
         cerr << "removing nginx site" << endl;
         Nginx::remove_site(service.app_name);
-        cerr << "loading database from url " << database_url << endl;
+        cerr << "loading database from url " << redact_secrets(database_url) << endl;
         database.from_url(string_view(database_url));
         cerr << "dropping database" << endl;
         database.drop_database();

@@ -1,3 +1,4 @@
+#include "../redaction.hpp"
 #include <crails/utils/random_string.hpp>
 #include <crails/utils/semantics.hpp>
 #include <crails/cli/process.hpp>
@@ -160,7 +161,7 @@ bool CreateCommand::run_occ_command(const InstanceUser& user, const std::string&
   stream
     << "sudo -u " << user.name << ' '
     << "php occ " << command;
-  cout << "+ " << stream.str() << endl;
+  cout << "+ " << redact_secrets(stream.str()) << endl;
   if (options.count("skip-install") > 0)
     return true;
   return std::system(stream.str().c_str()) == 0;
