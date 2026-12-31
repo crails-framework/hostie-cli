@@ -130,3 +130,20 @@ bool MysqlDatabase::drop_database() const
     cerr << "failed to drop database " << database_name << endl;
   return false;
 }
+
+std::vector<string> MysqlDatabase::table_names() const
+{
+  std::vector<string> names;
+  string output, line;
+
+  if (Crails::run_command(sql_query_command("SHOW TABLES", database_name), output))
+  {
+    istringstream stream(output);
+
+    while (getline(stream, line))
+      names.push_back(line);
+    if (!names.empty()) // the first line is the column header
+      names.erase(names.begin());
+  }
+  return names;
+}

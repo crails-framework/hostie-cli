@@ -5,6 +5,12 @@
 
 namespace Wordpress
 {
-  typedef ::RestoreIntoCommand<Wordpress::CreateCommand, MysqlDatabase>
-    RestoreIntoCommand;
+  class RestoreIntoCommand : public ::RestoreIntoCommand<Wordpress::CreateCommand, MysqlDatabase>
+  {
+    typedef ::RestoreIntoCommand<Wordpress::CreateCommand, MysqlDatabase> Super;
+  public:
+    bool initialize(int argc, const char** argv) override;
+    bool post_install_actions(const MysqlDatabase&) override;
+    void apply_restore_targets(Crails::ExecutableCommand&, const std::string& source_name, const MysqlDatabase&) const override;
+  };
 }

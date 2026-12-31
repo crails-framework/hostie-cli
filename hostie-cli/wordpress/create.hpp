@@ -27,7 +27,7 @@ namespace Wordpress
     virtual bool migrate_database(const SystemService&) { return true; }
     virtual bool post_install_actions(const MysqlDatabase&) { return true; }
     bool prepare_wordpress(const InstanceUser&);
-    bool generate_wp_config(const InstanceUser&, const MysqlDatabase&);
+    bool generate_wp_config(const InstanceUser&, const MysqlDatabase&, const std::string& table_prefix = "");
 
     std::filesystem::path find_wordpress_source() const;
     int cancel(InstanceUser&, MysqlDatabase&);

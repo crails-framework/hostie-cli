@@ -81,7 +81,7 @@ bool CreateCommand::prepare_wordpress(const InstanceUser& user)
   }.install();
 }
 
-bool CreateCommand::generate_wp_config(const InstanceUser& user, const MysqlDatabase& database)
+bool CreateCommand::generate_wp_config(const InstanceUser& user, const MysqlDatabase& database, const string& existing_prefix)
 {
   filesystem::path path = var_directory / "wp-config.php";
   ofstream stream(path);
@@ -91,7 +91,9 @@ bool CreateCommand::generate_wp_config(const InstanceUser& user, const MysqlData
     "SECURE_AUTH_SALT", "LOGGED_IN_SALT", "NONCE_SALT",
     "SECRET_KEY", "SECRET_SALT"
   };
-  const string table_prefix = Crails::generate_random_string("abcdefghijklmnopqrstuvwxyz", 5);
+  const string table_prefix = existing_prefix.empty()
+    ? Crails::generate_random_string("abcdefghijklmnopqrstuvwxyz", 5) + '_'
+    : existing_prefix;
 
   if (stream.is_open())
   {
@@ -112,7 +114,7 @@ bool CreateCommand::generate_wp_config(const InstanceUser& user, const MysqlData
         << "define('" << key << "', " << quoted(Crails::generate_random_string(64), '\'') << ");\n";
     }
     stream
-      << "$table_prefix = '" << table_prefix << "_';\n"
+      << "$table_prefix = '" << table_prefix << "';\n"
       << "define('DISALLOW_FILE_EDIT', true);\n"
       << "define('WP_DEBUG', false);\n"
       << "define('WP_DEBUG_DISPLAY', false);\n"

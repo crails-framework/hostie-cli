@@ -1,5 +1,7 @@
 #pragma once
 #include "isolation.hpp"
+#include <crails/cli/process.hpp>
+#include <iostream>
 
 std::filesystem::path crails_backup_bin();
 
