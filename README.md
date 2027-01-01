@@ -155,3 +155,45 @@ You may also want to disable demo data for modules:
 ```sh
 hostie-cli odoo create -n my_odoo -u odoo -x myodoo.com -p 3002 --without-demo
 ```
+
+## Storage quotas
+
+Quotas are optional. Without a limit on a list price or a plan, there is nothing to set up: usage is still measured.
+
+The limits apply to files in the instances' directories (`/var/lib/cmsfarm-sites` for those created by the CMS Farm), not to databases or logs. All instances of a plan must be on the same filesystem.
+
+### Ubuntu
+
+#### Check
+
+```sh
+findmnt -no TARGET,FSTYPE,OPTIONS --target /var/lib/cmsfarm-sites   # options must include prjquota
+sudo quotaon -Pp "$(findmnt -no TARGET --target /var/lib/cmsfarm-sites)"   # project quota ... is on
+```
+
+Requires the `quota` and `e2fsprogs` packages.
+
+#### Set up a dedicated volume
+
+```sh
+sudo mkfs.ext4 -O quota,project -E quotatype=prjquota /dev/sdX
+sudo mkdir -p /var/lib/cmsfarm-sites
+sudo blkid /dev/sdX   # note the UUID
+echo 'UUID=<uuid> /var/lib/cmsfarm-sites ext4 defaults,prjquota,nofail 0 2' | sudo tee -a /etc/fstab
+sudo mount /var/lib/cmsfarm-sites
+```
+
+#### Enable it on an existing ext4 filesystem
+
+The filesystem must be unmounted. For the root disk, boot the server in rescue mode and back it up first.
+
+```sh
+sudo e2fsck -f /dev/sdX1
+sudo tune2fs -O project,quota -Q prjquota /dev/sdX1
+```
+
+Add `prjquota` to its options in `/etc/fstab`, and reboot.
+
+### FreeBSD
+
+Not yet supported

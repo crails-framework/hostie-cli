@@ -13,15 +13,13 @@
 
 using namespace std;
 
-typedef optional<uintmax_t> UsageBytes;
-
 // st_blocks is expressed in units of 512 bytes (Linux and FreeBSD alike)
 static uintmax_t blocks_usage(const struct stat& st)
 {
   return static_cast<uintmax_t>(st.st_blocks) * 512;
 }
 
-static UsageBytes directory_usage(const filesystem::path& root)
+UsageBytes directory_usage(const filesystem::path& root)
 {
   struct stat st;
   error_code error;
@@ -68,7 +66,7 @@ static UsageBytes mongodb_usage(const string& url)
   return {};
 }
 
-static UsageBytes database_usage(const string& raw_url)
+UsageBytes database_usage(const string& raw_url)
 {
   try
   {
