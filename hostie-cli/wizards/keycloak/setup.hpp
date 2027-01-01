@@ -23,12 +23,13 @@ namespace KeycloakWizard
     bool load();
     bool prepare_user() const;
     // creates the database, and writes conf/keycloak.conf
-    bool configure() const;
+    bool configure();
     // a temporary administrator, usable once the server is started
     bool create_bootstrap_account();
     // once the server runs: the realm, the account hostie-cli uses, the site
     bool configure_realm() const;
 
     std::string bootstrap_client, bootstrap_secret;
+    std::string database_url;
   };
 }

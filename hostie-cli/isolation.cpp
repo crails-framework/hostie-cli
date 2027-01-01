@@ -287,6 +287,8 @@ bool Isolation::isolate_instance(InstanceEnvironment& environment)
   const string type = environment.get_variable("APPLICATION_TYPE");
   const string user = environment.get_variable("APPLICATION_USER");
   const fs::path var_directory = environment.get_variable("VAR_DIRECTORY");
+  if (type == "Keycloak")
+    return true; // runs from its own distribution
   const bool served = type == "Wordpress" || type == "NextCloud" || type == "Matomo" || type == "HTML";
 
   if (user.empty() || user == "root" || user == web_user() || Crails::uid_from_username(user) < 0)

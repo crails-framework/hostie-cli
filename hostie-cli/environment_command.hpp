@@ -1,5 +1,6 @@
 #pragma once
 #include <crails/cli/command.hpp>
+#include <crails/read_file.hpp>
 #include <iostream>
 #include "live_instance_command.hpp"
 #include "environment.hpp"
@@ -26,7 +27,7 @@ public:
   int run() override
   {
     using namespace std;
-    environment.set_project_name(COMMAND_PARENT::options["name"].template as<string>());
+    environment.set_project_name(COMMAND_PARENT::environment.get_project_name());
     environment.load();
     if (COMMAND_PARENT::options.count("get"))
     {

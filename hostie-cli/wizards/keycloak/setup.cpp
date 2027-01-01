@@ -49,7 +49,7 @@ bool Setup::prepare_user() const
   return user.require();
 }
 
-bool Setup::configure() const
+bool Setup::configure()
 {
   MysqlDatabase database;
   string version;
@@ -70,6 +70,7 @@ bool Setup::configure() const
   else if (!database.run_query("GRANT ALL PRIVILEGES ON keycloak.* TO 'keycloak'@'localhost'"))
     return false;
 
+  database_url = database.get_url().to_string();
   Crails::run_command("mysql --version", version);
   fs::create_directories(configuration.parent_path(), error);
   {
@@ -114,9 +115,22 @@ bool Setup::create_bootstrap_account()
   return created;
 }
 
-// An instance like the others, so that `nginx configure` and `certify` apply
-static bool configure_site(const string& hostname, unsigned short port)
+static void save_url(const fs::path& path, const string& url)
 {
+  ofstream stream(path, ios::trunc);
+  error_code error;
+
+  fs::permissions(path, fs::perms::owner_read | fs::perms::owner_write, error);
+  stream << url << '\n';
+  if (!stream.good())
+    cerr << "could not write " << path << endl;
+}
+
+// An instance like the others, so that `nginx configure` and `certify` apply
+static bool configure_site(const KeycloakWizard::Setup& setup)
+{
+  const string& hostname = setup.hostname;
+  const unsigned short port = setup.port;
   // everything is proxied: nothing gets served from this directory
   const fs::path root = InstanceEnvironment::get_root_path() / "keycloak-www";
   error_code error;
@@ -132,7 +146,9 @@ static bool configure_site(const string& hostname, unsigned short port)
     {"APPLICATION_PORT", to_string(port)},
     {"APPLICATION_USER", account_name},
     {"VAR_DIRECTORY",    root.string()},
-    {"HOSTIE_DOMAINS",   hostname}
+    {"HOSTIE_DOMAINS",   hostname},
+    {"DATABASE_URL",     setup.database_url},
+    {"KEYCLOAK_HOME",    setup.home.string()}
   });
   return environment.save()
     && command.initialize(3, arguments)
@@ -189,6 +205,8 @@ bool Setup::configure_realm() const
     HostieVariables::global->variable("keycloak-url",
       Crails::Keycloak::Server{"https://" + hostname, realm, "hostie", client_secret}.to_url());
     HostieVariables::global->save();
+    // backed up with the database, which holds the same secret
+    save_url(home / "conf" / "hostie-keycloak-url", HostieVariables::global->variable("keycloak-url"));
     // the temporary administrator has served its purpose
     Crails::Keycloak::Server master = server;
     master.realm = "master";
@@ -199,7 +217,7 @@ bool Setup::configure_realm() const
     cerr << error.what() << endl;
     return false;
   }
-  if (!configure_site(hostname, port))
+  if (!configure_site(*this))
   {
     cerr << "the nginx site could not be configured (retry with `nginx configure -n keycloak`)" << endl;
     return false;

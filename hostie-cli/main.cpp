@@ -18,6 +18,7 @@
 #include "isolate_command.hpp"
 #include "hostie_variables.hpp"
 #include <crails/logger.hpp>
+#include "keycloak/instance.hpp"
 
 using namespace std;
 
@@ -35,6 +36,7 @@ int main(int argc, const char** argv)
   index.add_command("wordpress", []() { return std::make_shared<WordpressIndex>(); });
   index.add_command("odoo",      []() { return std::make_shared<OdooIndex>(); });
   index.add_command("nextcloud", []() { return std::make_shared<NextCloudIndex>(); });
+  index.add_command("keycloak",  []() { return std::make_shared<KeycloakIndex>(); });
   index.add_command("matomo",    []() { return std::make_shared<MatomoIndex>(); });
   index.add_command("html",      []() { return std::make_shared<HtmlIndex>(); });
   index.add_command("webapp",    []() { return std::make_shared<WebAppIndex>(); });
