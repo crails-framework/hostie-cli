@@ -1,6 +1,7 @@
 #pragma once
 #include <crails/cli/command_index.hpp>
 #include "create.hpp"
+#include "keycloak_command.hpp"
 #include "../environment_command.hpp"
 #include "list_command.hpp"
 #include "remove_command.hpp"
@@ -25,6 +26,8 @@ public:
     add_command("backup", []() { return std::make_shared<Odoo::BackupCommand>(); });
     add_command("restore", []() { return std::make_shared<Odoo::RestoreCommand>(); });
     add_command("restore-into", []() { return std::make_shared<Odoo::RestoreIntoCommand>(); });
+    if (::Keycloak::configured())
+      add_command("keycloak", []() { return std::make_shared<Odoo::KeycloakCommand>(); });
   }
 };
 

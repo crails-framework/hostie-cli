@@ -1,5 +1,6 @@
 #pragma once
 #include "../redaction.hpp"
+#include "../keycloak/integration.hpp"
 #include "live_instance_command.hpp"
 #include "../databases/postgres.hpp"
 #include "../user.hpp"
@@ -37,6 +38,7 @@ namespace Odoo
         database.from_url(string_view(database_url));
         cerr << "dropping database" << endl;
         database.drop_database();
+        Keycloak::forget_instance(environment);
         cerr << "removing service file" << endl;
         if (!filesystem::remove(service.service_file_path()))
           return -1;

@@ -6,6 +6,7 @@
 #include <iostream>
 #include <sstream>
 #include "create.hpp"
+#include "live_instance_command.hpp"
 #include "../service.hpp"
 #include "../user.hpp"
 #include "../databases/postgres.hpp"
@@ -14,7 +15,7 @@
 using namespace std;
 using namespace Odoo;
 
-static filesystem::path find_odoo_bin()
+filesystem::path Odoo::find_odoo_bin()
 {
   const char* odoo_bin_path = getenv("ODOO_BIN_PATH");
 

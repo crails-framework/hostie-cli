@@ -9,6 +9,7 @@ using namespace Odoo::Ubuntu;
 int Wizard::run()
 {
   requirements.push_back("odoo");
+  requirements.push_back("python3-jose"); // requierd for keycloak support
   requirements.push_back("xfonts-75dpi");
   requirements.push_back("python3-pdfminer");
   requirements.push_back("python3-asn1crypto");
