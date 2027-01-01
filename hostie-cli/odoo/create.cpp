@@ -69,7 +69,7 @@ bool CreateCommand::generate_odoo_conf(const PostgresDatabase& database)
     << "default_productivity_apps = True\n"
     << "without_demo = " << (options.count("without-demo") ? "True" : "False") << '\n'
     << "admin_passwd = " << encoded_admin_password << '\n'
-    << "db_filter = ^" << database.database_name << "$\n";
+    << "dbfilter = ^" << database.database_name << "$\n";
   return Crails::write_file("odoo", odoo_rc_path().string(), stream.str());
 }
 
