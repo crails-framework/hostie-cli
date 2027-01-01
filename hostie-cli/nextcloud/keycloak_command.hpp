@@ -18,6 +18,7 @@ namespace NextCloud
 
   private:
     bool secure_admin_account();
+    int set_role(const std::string& login);
     bool set_enabled(const std::string& login, bool enabled);
   };
 }

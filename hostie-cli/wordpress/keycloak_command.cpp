@@ -41,7 +41,9 @@ void KeycloakCommand::options_description(boost::program_options::options_descri
     ("admin-email", value<string>(), "administrator address, when the site still has to be installed")
     ("plugin-url", value<string>(), "where to download the OpenID Connect plugin from (defaults to wordpress.org)")
     ("make-admin", value<string>(), "make a user administrator (after their first sign-in)")
-    ("revoke", value<string>(), "end the sessions and application passwords of a user");
+    ("revoke", value<string>(), "end the sessions and application passwords of a user")
+    ("set-role", value<string>(), "give a user the --role, creating their account if needed")
+    ("role", value<string>(), "administrator, editor, author, contributor or subscriber");
 }
 
 bool KeycloakCommand::run_script(const string& script) const
@@ -75,6 +77,27 @@ int KeycloakCommand::run()
     return run_script(script_header(domain)
       + "$name = " + php_string(options["make-admin"].as<string>()) + ";\n" + find_user
       + "$user->set_role('administrator');\n") ? 0 : 2;
+  if (options.count("set-role"))
+  {
+    const string role = options.count("role") ? options["role"].as<string>() : string();
+
+    if (role.empty())
+    {
+      cerr << "--set-role needs a --role" << endl;
+      return 1;
+    }
+    return run_script(script_header(domain)
+      + "$name = " + php_string(options["set-role"].as<string>()) + ";\n"
+      + "$role = " + php_string(role) + ";\n"
+      + "require getcwd() . '/wp-load.php';\n"
+      + "if (!get_role($role)) { fwrite(STDERR, \"no such role: $role\\n\"); exit(1); }\n"
+      + "$user = get_user_by('login', $name) ?: get_user_by('email', $name);\n"
+      + "if ($user) { $user->set_role($role); exit(0); }\n"
+      // linked to their keycloak account at their first sign-in
+      + "$id = wp_insert_user(array('user_login' => $name, 'user_email' => $name, 'role' => $role,\n"
+      + "  'user_pass' => bin2hex(random_bytes(24))));\n"
+      + "if (is_wp_error($id)) { fwrite(STDERR, $id->get_error_message() . \"\\n\"); exit(1); }\n") ? 0 : 2;
+  }
   if (options.count("revoke"))
     return run_script(script_header(domain)
       + "$name = " + php_string(options["revoke"].as<string>()) + ";\n"

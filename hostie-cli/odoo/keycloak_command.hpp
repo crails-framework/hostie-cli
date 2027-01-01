@@ -17,7 +17,7 @@ namespace Odoo
     bool unconfigure() override;
 
   private:
-    int grant(const std::string& login, bool admin);
+    int grant(const std::string& login, const std::string& role = "");
     bool revoke(const std::string& login);
     bool install_module();
     bool run_odoo(std::vector<std::string> arguments, const std::string& input = "") const;

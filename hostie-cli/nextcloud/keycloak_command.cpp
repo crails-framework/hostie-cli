@@ -15,7 +15,9 @@ void KeycloakCommand::options_description(boost::program_options::options_descri
   options.add_options()
     ("revoke", boost::program_options::value<string>(), "disable an account, ending its sessions and app passwords")
     ("restore", boost::program_options::value<string>(), "enable an account again")
-    ("make-admin", boost::program_options::value<string>(), "make a user administrator (after their first sign-in)");
+    ("make-admin", boost::program_options::value<string>(), "make a user administrator (after their first sign-in)")
+    ("set-role", boost::program_options::value<string>(), "give a user the --role (after their first sign-in)")
+    ("role", boost::program_options::value<string>(), "admin or user");
 }
 
 static string quoted_argument(const string& value)
@@ -33,6 +35,8 @@ int KeycloakCommand::run()
     return set_enabled(options["revoke"].as<string>(), false) ? 0 : 2;
   if (options.count("restore"))
     return set_enabled(options["restore"].as<string>(), true) ? 0 : 2;
+  if (options.count("set-role"))
+    return set_role(options["set-role"].as<string>());
   if (options.count("make-admin"))
     return occ(environment, "group:adduser admin " + quoted_argument(options["make-admin"].as<string>())) ? 0 : 2;
   return Super::run();
@@ -51,6 +55,27 @@ bool KeycloakCommand::set_enabled(const string& login, bool enabled)
     << "if (!$user) exit(0);\n"
     << "$user->setEnabled(" << (enabled ? "true" : "false") << ");\n";
   return run_php_script(environment.get_variable("APPLICATION_USER"), environment.get_variable("VAR_DIRECTORY"), script.str());
+}
+
+int KeycloakCommand::set_role(const string& login)
+{
+  const string role = options.count("role") ? options["role"].as<string>() : string();
+  ostringstream script;
+
+  if (role != "admin" && role != "user")
+  {
+    cerr << "--set-role needs --role admin or --role user" << endl;
+    return 1;
+  }
+  script
+    << "<?php\n"
+    << "require getcwd() . '/lib/base.php';\n"
+    << "$user = \\OC::$server->get(\\OCP\\IUserManager::class)->get(" << php_string(login) << ");\n"
+    // cms-farm reads this line, and asks again later
+    << "if (!$user) { echo \"no account yet\\n\"; exit(0); }\n"
+    << "$admins = \\OC::$server->get(\\OCP\\IGroupManager::class)->get('admin');\n"
+    << "$admins->" << (role == "admin" ? "addUser" : "removeUser") << "($user);\n";
+  return run_php_script(environment.get_variable("APPLICATION_USER"), environment.get_variable("VAR_DIRECTORY"), script.str()) ? 0 : 2;
 }
 
 vector<string> KeycloakCommand::redirect_paths() const

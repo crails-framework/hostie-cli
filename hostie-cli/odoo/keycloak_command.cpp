@@ -41,7 +41,9 @@ void KeycloakCommand::options_description(boost::program_options::options_descri
   options.add_options()
     ("grant", value<string>(), "give a keycloak user an account, or enable it again")
     ("make-admin", value<string>(), "same as --grant, as an administrator")
-    ("revoke", value<string>(), "disable an account, ending its sessions");
+    ("revoke", value<string>(), "disable an account, ending its sessions")
+    ("set-role", value<string>(), "like --grant, with the --role")
+    ("role", value<string>(), "admin or user");
 }
 
 int KeycloakCommand::run()
@@ -49,9 +51,20 @@ int KeycloakCommand::run()
   try
   {
     if (options.count("grant"))
-      return grant(options["grant"].as<string>(), false);
+      return grant(options["grant"].as<string>());
     if (options.count("make-admin"))
-      return grant(options["make-admin"].as<string>(), true);
+      return grant(options["make-admin"].as<string>(), "admin");
+    if (options.count("set-role"))
+    {
+      const string role = options.count("role") ? options["role"].as<string>() : string();
+
+      if (role != "admin" && role != "user")
+      {
+        cerr << "--set-role needs --role admin or --role user" << endl;
+        return 1;
+      }
+      return grant(options["set-role"].as<string>(), role);
+    }
     if (options.count("revoke"))
       return revoke(options["revoke"].as<string>()) ? 0 : 2;
   }
@@ -194,7 +207,7 @@ static const char* find_provider =
   "assert provider, 'sign-in through keycloak is not set up for this instance'\n"
   "users = env['res.users'].with_context(active_test=False, no_reset_password=True)\n";
 
-int KeycloakCommand::grant(const string& login, bool admin)
+int KeycloakCommand::grant(const string& login, const string& role)
 {
   const string client_id = environment.get_variable("KEYCLOAK_CLIENT_ID");
   Crails::Keycloak::Admin keycloak = ::Keycloak::connect();
@@ -230,8 +243,9 @@ int KeycloakCommand::grant(const string& login, bool admin)
     << "else:\n"
     << "  user = users.create(dict(values, name=" << python_string(full_name.empty() ? login : full_name)
     << ", email=" << python_string(user->email.empty() ? login : user->email) << "))\n";
-  if (admin)
-    script << "user.write({'group_ids': [(4, env.ref('base.group_system').id)]})\n";
+  // 4 adds the group, 3 removes it
+  if (!role.empty())
+    script << "user.write({'group_ids': [(" << (role == "admin" ? '4' : '3') << ", env.ref('base.group_system').id)]})\n";
   if (!run_script(script.str()))
     return 2;
   keycloak.grant_access(user_id, client_id);
