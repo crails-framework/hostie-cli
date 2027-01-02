@@ -8,4 +8,5 @@ public:
   virtual bool restart_service() const { return true; }
   bool initialize(int argc, const char** argv) override;
   bool wipe_backups();
+  bool unschedule_backups();
 };

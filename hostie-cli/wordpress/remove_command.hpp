@@ -27,6 +27,8 @@ namespace Wordpress
 
       user.name = environment.get_variable("APPLICATION_USER");
       database_url = environment.get_variable("DATABASE_URL");
+      cerr << "removing scheduled backups" << endl;
+      unschedule_backups();
       cerr << "removing nginx site" << endl;
       Nginx::remove_site(options["name"].as<string>());
       cerr << "loading database from url " << redact_secrets(database_url) << endl;

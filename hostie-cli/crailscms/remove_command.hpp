@@ -32,6 +32,8 @@ namespace CrailsCms
       database_url = environment.get_variable("DATABASE_URL");
       if (!service.running() || service.stop())
       {
+        cerr << "removing scheduled backups" << endl;
+        unschedule_backups();
         cerr << "removing nginx site" << endl;
         Nginx::remove_site(service.app_name);
         cerr << "loading database from url " << redact_secrets(database_url) << endl;

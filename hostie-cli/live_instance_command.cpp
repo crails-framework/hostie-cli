@@ -25,6 +25,18 @@ bool LiveInstanceCommand::initialize(int argc, const char** argv)
   return false;
 }
 
+// for the backups which `crails-backup add` scheduled in root's crontab
+bool LiveInstanceCommand::unschedule_backups()
+{
+  ostringstream command;
+
+  command
+   << crails_backup_bin() << " remove -n "
+   << quoted(environment.get_project_name());
+  cerr << "+ " << command.str() << endl;
+  return system(command.str().c_str()) == 0;
+}
+
 bool LiveInstanceCommand::wipe_backups()
 {
   ostringstream command;

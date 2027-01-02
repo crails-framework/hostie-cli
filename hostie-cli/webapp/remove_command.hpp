@@ -36,6 +36,8 @@ namespace WebApp
         cerr << "failed to stop service" << endl;
         return -1;
       }
+      cerr << "removing scheduled backups" << endl;
+      unschedule_backups();
       cerr << "removing nginx site" << endl;
       Nginx::remove_site(service.app_name);
       if (!database_url.empty())
